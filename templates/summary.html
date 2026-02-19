@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Summary - Study Buddy</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="/static/styles.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background: var(--bg-primary);
+            min-height: 100vh;
+        }
+
+        .navbar {
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%) !important;
+            box-shadow: 0 4px 20px var(--shadow);
+        }
+
+        .navbar-brand {
+            font-weight: 600;
+            transition: transform 0.3s;
+        }
+
+        .navbar-brand:hover {
+            transform: translateX(-5px);
+        }
+
+        .main-card {
+            background: var(--bg-card);
+            border-radius: 24px;
+            padding: 2.5rem;
+            box-shadow: 0 20px 60px var(--shadow-lg);
+            margin-top: 2rem;
+            animation: slideUp 0.6s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .page-title {
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .page-subtitle {
+            color: var(--text-secondary);
+            margin-bottom: 2rem;
+        }
+
+        .btn-generate {
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+            border: none;
+            border-radius: 12px;
+            padding: 0.875rem 2rem;
+            font-weight: 600;
+            color: white;
+            transition: all 0.3s;
+        }
+
+        .btn-generate:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(72, 187, 120, 0.4);
+        }
+
+        .btn-copy {
+            background: linear-gradient(135deg, #4299e1 0%, #3182ce 100%);
+            border: none;
+            border-radius: 12px;
+            padding: 0.875rem 2rem;
+            font-weight: 600;
+            color: white;
+            transition: all 0.3s;
+        }
+
+        .btn-copy:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(66, 153, 225, 0.4);
+        }
+
+        #result {
+            background: var(--bg-secondary);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-top: 2rem;
+            border: 2px solid var(--border-color);
+            line-height: 1.8;
+        }
+
+        #result h1,
+        #result h2,
+        #result h3 {
+            color: #48bb78;
+            font-weight: 700;
+        }
+
+        .spinner-border {
+            width: 1.5rem;
+            height: 1.5rem;
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar navbar-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/dashboard">← Back to Dashboard</a>
+            <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Dark Mode">
+                <span id="themeIcon">🌙</span>
+            </button>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="main-card">
+            <h2 class="page-title">
+                <span>📄</span>
+                Content Summary
+            </h2>
+            <p class="page-subtitle">Get a concise summary of your study material</p>
+
+            <div class="d-flex gap-2">
+                <button class="btn btn-generate flex-grow-1" onclick="generateSummary()">
+                    <span id="btnText">Generate Summary</span>
+                    <div id="spinner" class="spinner-border text-light d-none ms-2" role="status"></div>
+                </button>
+                <button id="copyBtn" class="btn btn-copy d-none" onclick="copyToClipboard()">
+                    📋 Copy
+                </button>
+            </div>
+
+            <div id="result" class="d-none"></div>
+        </div>
+    </div>
+
+    <script>
+        // Theme Management
+        function initTheme() {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+            updateThemeIcon(savedTheme);
+        }
+
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeIcon(newTheme);
+        }
+
+        function updateThemeIcon(theme) {
+            document.getElementById('themeIcon').textContent = theme === 'light' ? '🌙' : '☀️';
+        }
+
+        initTheme();
+
+        function getCookie(name) {
+            const value = `; ${document.cookie}`;
+            const parts = value.split(`; ${name}=`);
+            if (parts.length === 2) return parts.pop().split(';').shift();
+        }
+
+        const token = getCookie('access_token');
+        if (!token) window.location.href = '/';
+
+        let summaryText = '';
+
+        async function generateSummary() {
+            const urlParams = new URL(window.location.href).searchParams;
+            let filenames = urlParams.get('filenames');
+            if (!filenames) {
+                const saved = JSON.parse(localStorage.getItem('selectedFiles') || '[]');
+                filenames = saved.join(',');
+            }
+            console.log("Generating summary for:", filenames);
+
+            const btnText = document.getElementById('btnText');
+            const spinner = document.getElementById('spinner');
+            const result = document.getElementById('result');
+            const copyBtn = document.getElementById('copyBtn');
+
+            if (!filenames) {
+                alert('No active files selected.');
+                return;
+            }
+
+            btnText.innerText = 'Generating...';
+            spinner.classList.remove('d-none');
+            document.querySelector('.btn-generate').disabled = true;
+            result.classList.add('d-none');
+            copyBtn.classList.add('d-none');
+
+            try {
+                const res = await fetch(`/api/summary?filenames=${encodeURIComponent(filenames)}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                const data = await res.json();
+                summaryText = data.summary || 'Error generating summary';
+                const html = marked.parse(summaryText);
+                result.innerHTML = html;
+                result.classList.remove('d-none');
+                copyBtn.classList.remove('d-none');
+            } catch (err) {
+                result.innerHTML = `<p class="text-danger">Error: ${err.message}</p>`;
+                result.classList.remove('d-none');
+            } finally {
+                btnText.innerText = 'Generate Summary';
+                spinner.classList.add('d-none');
+                document.querySelector('.btn-generate').disabled = false;
+            }
+        }
+
+        async function copyToClipboard() {
+            try {
+                await navigator.clipboard.writeText(summaryText);
+                const btn = document.getElementById('copyBtn');
+                const originalText = btn.innerHTML;
+                btn.innerHTML = '✓ Copied!';
+                setTimeout(() => {
+                    btn.innerHTML = originalText;
+                }, 2000);
+            } catch (err) {
+                alert('Failed to copy to clipboard');
+            }
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>

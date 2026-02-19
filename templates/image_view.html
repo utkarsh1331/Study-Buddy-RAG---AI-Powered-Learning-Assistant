@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Visual Learning - Study Buddy RAG</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10.6.1/dist/mermaid.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/svg-pan-zoom@3.6.1/dist/svg-pan-zoom.min.js"></script>
+  <link rel="stylesheet" href="/static/styles.css">
+  <style>
+    * {
+      font-family: 'Inter', sans-serif;
+    }
+
+    body {
+      background: var(--bg-primary);
+      min-height: 100vh;
+      color: var(--text-primary);
+    }
+
+    .navbar {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+      box-shadow: 0 4px 20px var(--shadow);
+      padding: 1rem 0;
+    }
+
+    .glass-card {
+      background: var(--bg-card);
+      border-radius: 20px;
+      padding: 1.5rem;
+      box-shadow: 0 10px 30px var(--shadow);
+      border: 1px solid var(--border-color);
+      margin-bottom: 2rem;
+    }
+
+    .view-toggle {
+      display: inline-flex;
+      background: var(--bg-secondary);
+      border-radius: 12px;
+      padding: 0.25rem;
+      margin-bottom: 2rem;
+    }
+
+    .toggle-btn {
+      padding: 0.5rem 1.5rem;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.2s;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+    }
+
+    .toggle-btn.active {
+      background: #667eea;
+      color: white;
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+    }
+
+    #mermaid-container {
+      background: var(--bg-card);
+      padding: 1rem;
+      border-radius: 20px;
+      min-height: 600px;
+      height: 70vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+      box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.05);
+      position: relative;
+      cursor: grab;
+    }
+
+    #mermaid-container:active {
+      cursor: grabbing;
+    }
+
+    .zoom-controls {
+      position: absolute;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      z-index: 100;
+    }
+
+    .zoom-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: white;
+      border: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px var(--shadow);
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .zoom-btn:hover {
+      background: #f8f9fa;
+      transform: scale(1.05);
+    }
+
+    .image-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .image-card {
+      background: var(--bg-card);
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+      transition: transform 0.3s;
+    }
+
+    .image-card:hover {
+      transform: translateY(-5px);
+    }
+
+    .image-card img {
+      width: 100%;
+      height: 250px;
+      object-fit: cover;
+    }
+
+    .image-card .caption {
+      padding: 1rem;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .loading-spinner {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+      padding: 4rem;
+    }
+
+    .back-link {
+      color: var(--text-secondary);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+      font-weight: 500;
+    }
+
+    .back-link:hover {
+      color: #667eea;
+    }
+  </style>
+</head>
+
+<body>
+  <nav class="navbar navbar-dark">
+    <div class="container">
+      <span class="navbar-brand fw-bold">🎨 Visual Learning</span>
+    </div>
+  </nav>
+
+  <div class="container py-4">
+    <a href="/dashboard" class="back-link">← Back to Dashboard</a>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h2 class="fw-bold mb-1" id="fileTitle">Document Visualization</h2>
+        <p class="text-secondary small">Generated for: <span id="filenameDisplay">Loading...</span></p>
+      </div>
+      <div class="view-toggle">
+        <button class="toggle-btn active" onclick="setView('flowchart')">🌿 Mind Map</button>
+        <button class="toggle-btn" onclick="setView('images')">🖼️ Illustrations</button>
+      </div>
+    </div>
+
+    <div id="flowchart-section">
+      <div class="glass-card p-0 overflow-hidden" style="position: relative;">
+        <div class="p-3 d-flex justify-content-between align-items-center border-bottom">
+          <h5 class="fw-bold m-0">Conceptual Hierarchy (Left-to-Right)</h5>
+          <div class="d-flex gap-2">
+            <span class="badge bg-light text-dark border p-2">💡 Tip: Use mouse to pan & scroll to zoom</span>
+            <button class="btn btn-sm btn-outline-primary" onclick="generateFlowchart()">Regenerate</button>
+          </div>
+        </div>
+        <div id="mermaid-container" class="mermaid">
+          graph LR
+          A[Loading structure...]
+        </div>
+        <div class="zoom-controls">
+          <button class="zoom-btn" onclick="panZoom.zoomIn()">+</button>
+          <button class="zoom-btn" onclick="panZoom.zoomOut()">-</button>
+          <button class="zoom-btn" onclick="panZoom.resetZoom()">↺</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="images-section" style="display: none;">
+      <div class="glass-card">
+        <div class="d-flex justify-content-between mb-3">
+          <h5 class="fw-bold m-0">Generated Illustrations</h5>
+          <button class="btn btn-sm btn-outline-primary" onclick="generateImages()">Regenerate Images</button>
+        </div>
+        <div id="image-grid" class="image-grid">
+          <!-- Images go here -->
+        </div>
+      </div>
+    </div>
+
+    <div id="loader" class="loading-spinner">
+      <div class="spinner-border text-primary" role="status"></div>
+      <span class="fw-bold">Generating visualization...</span>
+    </div>
+  </div>
+
+  <script>
+    const urlParams = new URL(window.location.href).searchParams;
+    let filenames = urlParams.get('filenames');
+    if (!filenames) {
+      const saved = JSON.parse(localStorage.getItem('selectedFiles') || '[]');
+      filenames = saved.join(',');
+    }
+    console.log("Visual Learning active files:", filenames);
+    document.getElementById('filenameDisplay').innerText = filenames || 'None';
+
+    let currentView = 'flowchart';
+    let panZoom = null;
+
+    function setView(view) {
+      currentView = view;
+      document.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+      const activeBtn = Array.from(document.querySelectorAll('.toggle-btn')).find(b =>
+        (view === 'flowchart' && b.innerText.includes('Mind Map')) ||
+        (view === 'images' && b.innerText.includes('Illustrations'))
+      );
+      if (activeBtn) activeBtn.classList.add('active');
+
+      if (view === 'flowchart') {
+        document.getElementById('flowchart-section').style.display = 'block';
+        document.getElementById('images-section').style.display = 'none';
+      } else {
+        document.getElementById('flowchart-section').style.display = 'none';
+        document.getElementById('images-section').style.display = 'block';
+        if (!document.getElementById('image-grid').innerHTML.trim()) {
+          generateImages();
+        }
+      }
+    }
+
+    async function generateFlowchart() {
+      const container = document.getElementById('mermaid-container');
+      container.innerHTML = '<div class="spinner-border text-primary"></div><p class="mt-2">Analyzing structure...</p>';
+
+      if (panZoom) {
+        panZoom.destroy();
+        panZoom = null;
+      }
+
+      const form = new URLSearchParams();
+      form.append('filenames', filenames);
+
+      try {
+        const resp = await fetch('/multi/generate_flowchart', { method: 'POST', body: form });
+        const data = await resp.json();
+
+        if (data.mermaid) {
+          const id = 'mermaid-' + Math.random().toString(36).substr(2, 9);
+          const { svg } = await mermaid.render(id, data.mermaid);
+          container.innerHTML = svg;
+
+          const svgElement = container.querySelector('svg');
+          svgElement.style.width = '100%';
+          svgElement.style.height = '100%';
+
+          panZoom = svgPanZoom(svgElement, {
+            zoomEnabled: true,
+            controlIconsEnabled: false,
+            fit: true,
+            center: true,
+            minZoom: 0.1,
+            maxZoom: 10
+          });
+        } else {
+          container.innerHTML = '<div class="text-center"><p class="text-danger">Failed to generate structure.</p><button class="btn btn-sm btn-outline-primary" onclick="generateFlowchart()">Retry</button></div>';
+        }
+      } catch (err) {
+        container.innerHTML = '<p class="text-danger">Error: ' + err.message + '</p>';
+      }
+    }
+
+    async function generateImages() {
+      const grid = document.getElementById('image-grid');
+      grid.innerHTML = '<div class="p-4 text-center"><div class="spinner-border text-primary mb-2"></div><br>Generating illustrations...</div>';
+
+      const form = new URLSearchParams();
+      form.append('filenames', filenames);
+      form.append('mode', 'topics');
+      form.append('max_images', 4);
+
+      try {
+        const resp = await fetch('/multi/generate_images', { method: 'POST', body: form });
+        const data = await resp.json();
+        grid.innerHTML = '';
+
+        if (data.images && data.images.length > 0) {
+          data.images.forEach(img => {
+            const card = document.createElement('div');
+            card.className = 'image-card';
+            if (img.image_base64) {
+              card.innerHTML = `
+                    <img src="data:image/png;base64,${img.image_base64}" alt="${img.topic}">
+                    <div class="caption">
+                        <div class="fw-bold mb-2">${img.topic}</div>
+                        <div class="d-flex flex-wrap gap-1 justify-content-center">
+                            <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(img.topic)}+educational" target="_blank" class="btn btn-xxs btn-danger p-1" style="font-size:0.6rem">📺 YouTube</a>
+                            <a href="https://en.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(img.topic)}" target="_blank" class="btn btn-xxs btn-info p-1" style="font-size:0.6rem">📖 Wiki</a>
+                            <a href="https://scholar.google.com/scholar?q=${encodeURIComponent(img.topic)}" target="_blank" class="btn btn-xxs btn-secondary p-1" style="font-size:0.6rem">🎓 Scholar</a>
+                        </div>
+                    </div>
+                `;
+            } else {
+              card.innerHTML = `
+                    <div class="p-4 text-center bg-light" style="height:250px; display:flex; flex-direction:column; justify-content:center;">
+                        <span class="fs-1 mb-2">🚫</span>
+                        <p class="small text-muted">Failed to generate image for:<br><strong>${img.topic}</strong></p>
+                        <div class="d-grid gap-2">
+                            <a href="https://www.google.com/search?q=${encodeURIComponent(img.topic)}+diagram&tbm=isch" target="_blank" class="btn btn-sm btn-outline-primary">Search Image</a>
+                            <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(img.topic)}+explained" target="_blank" class="btn btn-sm btn-outline-danger">Watch Video</a>
+                        </div>
+                    </div>
+                    <div class="caption">${img.topic}</div>
+                `;
+            }
+            grid.appendChild(card);
+          });
+        } else {
+          grid.innerHTML = `
+            <div class="p-4 text-center w-100">
+                <p class="text-secondary">No illustrations could be automated.</p>
+                <a href="https://www.google.com/search?q=${encodeURIComponent(filenames.split(',')[0])}+concept+map&tbm=isch" 
+                   target="_blank" class="btn btn-primary">
+                   Search Google Images Instead
+                </a>
+            </div>`;
+        }
+      } catch (err) {
+        grid.innerHTML = '<div class="p-4 text-danger">Error: ' + err.message + '</div>';
+      }
+    }
+
+    // Initialize
+    mermaid.initialize({
+      startOnLoad: false,
+      theme: 'base',
+      themeVariables: {
+        primaryColor: '#667eea',
+        primaryTextColor: '#fff',
+        primaryBorderColor: '#764ba2',
+        lineColor: '#764ba2',
+        secondaryColor: '#764ba2',
+        tertiaryColor: '#f8f9fa'
+      }
+    });
+    if (filenames) generateFlowchart();
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>

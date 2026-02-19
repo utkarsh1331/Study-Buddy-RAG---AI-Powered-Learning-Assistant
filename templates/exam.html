@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exam Paper - Study Buddy</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="/static/styles.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background: var(--bg-primary);
+            min-height: 100vh;
+        }
+
+        .navbar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+            box-shadow: 0 4px 20px var(--shadow);
+        }
+
+        .navbar-brand {
+            font-weight: 600;
+            transition: transform 0.3s;
+        }
+
+        .navbar-brand:hover {
+            transform: translateX(-5px);
+        }
+
+        .main-card {
+            background: var(--bg-card);
+            border-radius: 24px;
+            padding: 2.5rem;
+            box-shadow: 0 20px 60px var(--shadow-lg);
+            margin-top: 2rem;
+            animation: slideUp 0.6s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .page-title {
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .page-subtitle {
+            color: var(--text-secondary);
+            margin-bottom: 2rem;
+        }
+
+        .btn-generate {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 12px;
+            padding: 0.875rem 2rem;
+            font-weight: 600;
+            color: white;
+            transition: all 0.3s;
+        }
+
+        .btn-generate:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-export {
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+            border: none;
+            border-radius: 12px;
+            padding: 0.875rem 2rem;
+            font-weight: 600;
+            color: white;
+            transition: all 0.3s;
+        }
+
+        .btn-export:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(72, 187, 120, 0.4);
+        }
+
+        #result {
+            background: var(--bg-secondary);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-top: 2rem;
+            border: 2px solid var(--border-color);
+        }
+
+        #result h1,
+        #result h2,
+        #result h3 {
+            color: #667eea;
+            font-weight: 700;
+        }
+
+        #result ul,
+        #result ol {
+            line-height: 1.8;
+        }
+
+        .spinner-border {
+            width: 1.5rem;
+            height: 1.5rem;
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar navbar-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/dashboard">← Back to Dashboard</a>
+            <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Dark Mode">
+                <span id="themeIcon">🌙</span>
+            </button>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="main-card">
+            <h2 class="page-title">
+                <span>📝</span>
+                Exam Paper Generator
+            </h2>
+            <p class="page-subtitle">Generate practice questions based on your study material</p>
+
+            <div class="d-flex gap-2">
+                <button class="btn btn-generate flex-grow-1" onclick="generateExam()">
+                    <span id="btnText">Generate Exam Paper</span>
+                    <div id="spinner" class="spinner-border text-light d-none ms-2" role="status"></div>
+                </button>
+                <button id="exportBtn" class="btn btn-export d-none" onclick="exportToPDF()">
+                    📥 Export PDF
+                </button>
+            </div>
+
+            <div id="result-container" class="d-none mt-4">
+                <ul class="nav nav-tabs mb-3" id="examTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="paper1-tab" data-bs-toggle="tab" data-bs-target="#paper1"
+                            type="button" role="tab">Paper 1</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="paper2-tab" data-bs-toggle="tab" data-bs-target="#paper2"
+                            type="button" role="tab">Paper 2</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="paper3-tab" data-bs-toggle="tab" data-bs-target="#paper3"
+                            type="button" role="tab">Paper 3</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="paper4-tab" data-bs-toggle="tab" data-bs-target="#paper4"
+                            type="button" role="tab">Paper 4</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="paper5-tab" data-bs-toggle="tab" data-bs-target="#paper5"
+                            type="button" role="tab">Paper 5</button>
+                    </li>
+                </ul>
+                <div class="tab-content" id="examTabContent">
+                    <div class="tab-pane fade show active" id="paper1" role="tabpanel"></div>
+                    <div class="tab-pane fade" id="paper2" role="tabpanel"></div>
+                    <div class="tab-pane fade" id="paper3" role="tabpanel"></div>
+                    <div class="tab-pane fade" id="paper4" role="tabpanel"></div>
+                    <div class="tab-pane fade" id="paper5" role="tabpanel"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Theme Management
+        function initTheme() {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+            updateThemeIcon(savedTheme);
+        }
+
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeIcon(newTheme);
+        }
+
+        function updateThemeIcon(theme) {
+            document.getElementById('themeIcon').textContent = theme === 'light' ? '🌙' : '☀️';
+        }
+
+        initTheme();
+
+        function getCookie(name) {
+            const value = `; ${document.cookie}`;
+            const parts = value.split(`; ${name}=`);
+            if (parts.length === 2) return parts.pop().split(';').shift();
+        }
+
+        const token = getCookie('access_token');
+        if (!token) window.location.href = '/';
+
+        async function generateExam() {
+            const urlParams = new URL(window.location.href).searchParams;
+            const filenames = urlParams.get('filenames') || localStorage.getItem('selectedFiles');
+            console.log("Generating exam for:", filenames);
+
+            const btnText = document.getElementById('btnText');
+            const spinner = document.getElementById('spinner');
+            const resultContainer = document.getElementById('result-container');
+            const exportBtn = document.getElementById('exportBtn');
+
+            if (!filenames) {
+                alert('No active files selected.');
+                return;
+            }
+
+            btnText.innerText = 'Generating...';
+            spinner.classList.remove('d-none');
+            document.querySelector('.btn-generate').disabled = true;
+            resultContainer.classList.add('d-none');
+            exportBtn.classList.add('d-none');
+
+            try {
+                const res = await fetch(`/api/exam?filenames=${encodeURIComponent(filenames)}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                const data = await res.json();
+                const rawExam = data.exam || '';
+                console.log("DEBUG: Raw Exam Response:", rawExam);
+
+                if (!rawExam || rawExam.length < 50) {
+                    throw new Error("The AI returned an empty or too short response. Please try again.");
+                }
+
+                // More robust split: handle case insensitive or varying spaces
+                let paperContents = rawExam.split(/\[?START_PAPER\]?/i).filter(p => p.trim().length > 20);
+
+                // If the split failed to produce multiple parts, try EXAM PAPER headers
+                if (paperContents.length < 2) {
+                    const fallbackSplit = rawExam.split(/EXAM PAPER\s*[:-]?\s*\d/i).filter(p => p.trim().length > 20);
+                    if (fallbackSplit.length >= 2) {
+                        paperContents = fallbackSplit;
+                    }
+                }
+
+                // If STILL only 1 part, it might be the whole thing without tags
+                if (paperContents.length === 1 && rawExam.length > 500) {
+                    console.warn("DEBUG: Only 1 paper content found, might be missing tags.");
+                    // Assign it to paper 1
+                    paperContents = [rawExam];
+                }
+
+                for (let i = 0; i < 5; i++) {
+                    const pane = document.getElementById(`paper${i + 1}`);
+                    if (paperContents[i]) {
+                        let text = paperContents[i].split(/\[END_PAPER\]/i)[0].trim();
+                        pane.innerHTML = marked.parse(text);
+                    } else {
+                        pane.innerHTML = `
+                            <div class="text-center p-5">
+                                <p class="text-muted">Paper ${i + 1} didn't load correctly.</p>
+                                <button class="btn btn-sm btn-outline-primary" onclick="generateExam()">Retry Generation</button>
+                            </div>`;
+                    }
+                }
+
+                resultContainer.classList.remove('d-none');
+                exportBtn.classList.remove('d-none');
+            } catch (err) {
+                alert('Generation failed: ' + err.message);
+            } finally {
+                btnText.innerText = 'Generate Exam Paper';
+                spinner.classList.add('d-none');
+                document.querySelector('.btn-generate').disabled = false;
+            }
+        }
+
+        function exportToPDF() {
+            const activePane = document.querySelector('.tab-pane.active');
+            const paperTitle = document.querySelector('.nav-link.active').innerText;
+            const opt = {
+                margin: 1,
+                filename: `${paperTitle.replace(' ', '_')}.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2 },
+                jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
+            };
+            html2pdf().set(opt).from(activePane).save();
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>

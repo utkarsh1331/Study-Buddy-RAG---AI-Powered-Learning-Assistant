@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cross Question - Study Buddy</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="/static/styles.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background: var(--bg-primary);
+            min-height: 100vh;
+        }
+
+        .navbar {
+            background: linear-gradient(135deg, #ed8936 0%, #dd6b20 100%) !important;
+            box-shadow: 0 4px 20px var(--shadow);
+        }
+
+        .navbar-brand {
+            font-weight: 600;
+            transition: transform 0.3s;
+        }
+
+        .navbar-brand:hover {
+            transform: translateX(-5px);
+        }
+
+        .main-card {
+            background: var(--bg-card);
+            border-radius: 24px;
+            padding: 2.5rem;
+            box-shadow: 0 20px 60px var(--shadow-lg);
+            margin-top: 2rem;
+            animation: slideUp 0.6s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .page-title {
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .page-subtitle {
+            color: var(--text-secondary);
+            margin-bottom: 2rem;
+        }
+
+        .search-box {
+            margin-bottom: 1.5rem;
+        }
+
+        .search-box input {
+            border-radius: 12px;
+            padding: 0.75rem 1rem;
+            border: 2px solid var(--border-color);
+            background: var(--bg-card);
+            color: var(--text-primary);
+        }
+
+        .search-box input:focus {
+            border-color: #ed8936;
+            box-shadow: 0 0 0 3px rgba(237, 137, 54, 0.1);
+        }
+
+        .chat-container {
+            height: 500px;
+            overflow-y: auto;
+            background: var(--bg-secondary);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            border: 2px solid var(--border-color);
+        }
+
+        .message {
+            margin-bottom: 1rem;
+            padding: 1rem 1.25rem;
+            border-radius: 16px;
+            max-width: 80%;
+            animation: messageSlide 0.3s ease-out;
+        }
+
+        .message.hidden {
+            display: none;
+        }
+
+        .message mark {
+            background: #ffd700;
+            padding: 2px 4px;
+            border-radius: 3px;
+        }
+
+        @keyframes messageSlide {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .user-msg {
+            background: linear-gradient(135deg, #ed8936 0%, #dd6b20 100%);
+            color: white;
+            margin-left: auto;
+            box-shadow: 0 4px 12px rgba(237, 137, 54, 0.3);
+        }
+
+        .bot-msg {
+            background: var(--bg-card);
+            color: var(--text-primary);
+            border: 2px solid var(--border-color);
+            box-shadow: 0 2px 8px var(--shadow);
+        }
+
+        .bot-msg strong {
+            color: #ed8936;
+        }
+
+        .input-group {
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px var(--shadow);
+        }
+
+        .form-control {
+            border: 2px solid var(--border-color);
+            padding: 0.875rem 1.25rem;
+            border-radius: 12px 0 0 12px;
+            background: var(--bg-card);
+            color: var(--text-primary);
+        }
+
+        .form-control:focus {
+            border-color: #ed8936;
+            box-shadow: none;
+            background: var(--bg-card);
+        }
+
+        .btn-ask {
+            background: linear-gradient(135deg, #ed8936 0%, #dd6b20 100%);
+            border: none;
+            padding: 0.875rem 2rem;
+            font-weight: 600;
+            color: white;
+            border-radius: 0 12px 12px 0;
+            transition: all 0.3s;
+        }
+
+        .btn-ask:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(237, 137, 54, 0.4);
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar navbar-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/dashboard">← Back to Dashboard</a>
+            <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Dark Mode">
+                <span id="themeIcon">🌙</span>
+            </button>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="main-card">
+            <h2 class="page-title">
+                <span>💬</span>
+                Cross Question (Q&A)
+            </h2>
+            <p class="page-subtitle">Ask questions about your study material</p>
+
+            <!-- Search Box -->
+            <div class="search-box">
+                <input type="text" id="searchInput" class="form-control" placeholder="🔍 Search chat history..."
+                    oninput="searchMessages()">
+            </div>
+
+            <div id="chatBox" class="chat-container d-flex flex-column">
+                <div class="message bot-msg">👋 Ask me anything about your PDF document!</div>
+            </div>
+
+            <div class="input-group">
+                <input type="text" id="queryInput" class="form-control" placeholder="Type your question..."
+                    onkeypress="handleEnter(event)">
+                <button class="btn btn-ask" onclick="askQuestion()">Ask</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Theme Management
+        function initTheme() {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+            updateThemeIcon(savedTheme);
+        }
+
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeIcon(newTheme);
+        }
+
+        function updateThemeIcon(theme) {
+            document.getElementById('themeIcon').textContent = theme === 'light' ? '🌙' : '☀️';
+        }
+
+        initTheme();
+
+        function getCookie(name) {
+            const value = `; ${document.cookie}`;
+            const parts = value.split(`; ${name}=`);
+            if (parts.length === 2) return parts.pop().split(';').shift();
+        }
+
+        const urlParams = new URL(window.location.href).searchParams;
+        let filenames = urlParams.get('filenames');
+        if (!filenames) {
+            const saved = JSON.parse(localStorage.getItem('selectedFiles') || '[]');
+            filenames = saved.join(',');
+        }
+
+        const token = getCookie('access_token');
+        if (!token) window.location.href = '/';
+
+        function handleEnter(e) {
+            if (e.key === 'Enter') askQuestion();
+        }
+
+        function searchMessages() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const messages = document.querySelectorAll('.message');
+
+            messages.forEach(msg => {
+                const text = msg.textContent.toLowerCase();
+                if (searchTerm === '' || text.includes(searchTerm)) {
+                    msg.classList.remove('hidden');
+                    // Highlight matching text
+                    if (searchTerm !== '') {
+                        const originalHTML = msg.getAttribute('data-original') || msg.innerHTML;
+                        if (!msg.getAttribute('data-original')) {
+                            msg.setAttribute('data-original', originalHTML);
+                        }
+                        const regex = new RegExp(`(${searchTerm})`, 'gi');
+                        msg.innerHTML = originalHTML.replace(regex, '<mark>$1</mark>');
+                    } else {
+                        const original = msg.getAttribute('data-original');
+                        if (original) msg.innerHTML = original;
+                    }
+                } else {
+                    msg.classList.add('hidden');
+                }
+            });
+        }
+
+        async function askQuestion() {
+            const urlParams = new URL(window.location.href).searchParams;
+            let filenames = urlParams.get('filenames');
+            if (!filenames) {
+                const saved = JSON.parse(localStorage.getItem('selectedFiles') || '[]');
+                filenames = saved.join(',');
+            }
+            console.log("Asking question for:", filenames);
+
+            const input = document.getElementById('queryInput');
+            const q = input.value.trim();
+            if (!q) return;
+
+            const chatBox = document.getElementById('chatBox');
+            chatBox.innerHTML += `<div class="message user-msg">${q}</div>`;
+            input.value = '';
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            try {
+                const res = await fetch(`/query?q=${encodeURIComponent(q)}&filenames=${encodeURIComponent(filenames)}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                const data = await res.json();
+                const answerHtml = marked.parse(data.answer || 'Error getting response');
+
+                let imageHtml = '';
+                if (data.image_url) {
+                    if (data.image_url === "SEARCH_WEB") {
+                        imageHtml = `
+                            <div class="mt-3 p-3 border rounded bg-light">
+                                <p class="small text-muted mb-2">📸 Image not found in document. Try web search:</p>
+                                <a href="https://www.google.com/search?q=${encodeURIComponent(data.query)}+chart+pattern&tbm=isch" 
+                                   target="_blank" class="btn btn-sm btn-outline-primary">
+                                   Search Google Images for "${data.query}"
+                                </a>
+                            </div>`;
+                    } else {
+                        imageHtml = `
+                            <div class="mt-3">
+                                <p class="small text-success fw-bold mb-1">🖼️ Image found in document:</p>
+                                <img src="${data.image_url}" class="img-fluid rounded border shadow-sm" 
+                                     style="max-height: 400px; cursor: zoom-in;" 
+                                     onclick="window.open(this.src)">
+                            </div>`;
+                    }
+                }
+
+                chatBox.innerHTML += `
+                    <div class="message bot-msg">
+                        ${answerHtml}
+                        ${imageHtml}
+                    </div>`;
+                chatBox.scrollTop = chatBox.scrollHeight;
+            } catch (err) {
+                chatBox.innerHTML += `<div class="message bot-msg text-danger">Error: ${err.message}</div>`;
+            }
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>

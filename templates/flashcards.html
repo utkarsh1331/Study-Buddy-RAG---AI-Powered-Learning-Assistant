@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flashcards - Study Buddy</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="/static/styles.css" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background: var(--bg-primary);
+            min-height: 100vh;
+        }
+
+        .navbar {
+            background: linear-gradient(135deg, #4299e1 0%, #3182ce 100%) !important;
+            box-shadow: 0 4px 20px var(--shadow);
+        }
+
+        .navbar-brand {
+            font-weight: 600;
+            transition: transform 0.3s;
+        }
+
+        .navbar-brand:hover {
+            transform: translateX(-5px);
+        }
+
+        .main-card {
+            background: var(--bg-card);
+            border-radius: 24px;
+            padding: 2.5rem;
+            box-shadow: 0 20px 60px var(--shadow-lg);
+            margin-top: 2rem;
+            animation: slideUp 0.6s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .page-title {
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .page-subtitle {
+            color: var(--text-secondary);
+            margin-bottom: 2rem;
+        }
+
+        .btn-generate {
+            background: linear-gradient(135deg, #4299e1 0%, #3182ce 100%);
+            border: none;
+            border-radius: 12px;
+            padding: 0.875rem 2rem;
+            font-weight: 600;
+            color: white;
+            transition: all 0.3s;
+        }
+
+        .btn-generate:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(66, 153, 225, 0.4);
+        }
+
+        .flashcard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .flashcard {
+            perspective: 1000px;
+            height: 200px;
+            cursor: pointer;
+        }
+
+        .flashcard-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+
+        .flashcard.flipped .flashcard-inner {
+            transform: rotateY(180deg);
+        }
+
+        .flashcard-front,
+        .flashcard-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 16px;
+            padding: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            box-shadow: 0 8px 24px var(--shadow);
+        }
+
+        .flashcard-front {
+            background: linear-gradient(135deg, #4299e1 0%, #3182ce 100%);
+            color: white;
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .flashcard-back {
+            background: var(--bg-card);
+            color: var(--text-primary);
+            transform: rotateY(180deg);
+            border: 2px solid #4299e1;
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        .spinner-border {
+            width: 1.5rem;
+            height: 1.5rem;
+        }
+
+        @media (max-width: 768px) {
+            .flashcard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar navbar-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/dashboard">← Back to Dashboard</a>
+            <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Dark Mode">
+                <span id="themeIcon">🌙</span>
+            </button>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="main-card">
+            <h2 class="page-title">
+                <span>🗂️</span>
+                Study Flashcards
+            </h2>
+            <p class="page-subtitle">Memorize key terms and definitions</p>
+
+            <button class="btn btn-generate w-100" onclick="generateFlashcards()">
+                <span id="btnText">Generate Flashcards</span>
+                <div id="spinner" class="spinner-border text-light d-none ms-2" role="status"></div>
+            </button>
+
+            <div id="flashcardContainer" class="flashcard-grid"></div>
+        </div>
+    </div>
+
+    <script>
+        // Theme Management
+        function initTheme() {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+            updateThemeIcon(savedTheme);
+        }
+
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeIcon(newTheme);
+        }
+
+        function updateThemeIcon(theme) {
+            document.getElementById('themeIcon').textContent = theme === 'light' ? '🌙' : '☀️';
+        }
+
+        initTheme();
+
+        function getCookie(name) {
+            const value = `; ${document.cookie}`;
+            const parts = value.split(`; ${name}=`);
+            if (parts.length === 2) return parts.pop().split(';').shift();
+        }
+
+        const token = getCookie('access_token');
+        if (!token) window.location.href = '/';
+
+        async function generateFlashcards() {
+            const urlParams = new URL(window.location.href).searchParams;
+            let filenames = urlParams.get('filenames');
+            if (!filenames) {
+                const saved = JSON.parse(localStorage.getItem('selectedFiles') || '[]');
+                filenames = saved.join(',');
+            }
+            console.log("Generating flashcards for:", filenames);
+            const btnText = document.getElementById('btnText');
+            const spinner = document.getElementById('spinner');
+            const container = document.getElementById('flashcardContainer');
+
+            if (!filenames) {
+                alert('No active files selected.');
+                return;
+            }
+
+            btnText.innerText = 'Generating...';
+            spinner.classList.remove('d-none');
+            document.querySelector('.btn-generate').disabled = true;
+            container.innerHTML = '';
+
+            try {
+                const res = await fetch(`/api/flashcards?filenames=${encodeURIComponent(filenames)}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                const data = await res.json();
+                console.log("DEBUG: Flashcards Data:", data);
+
+                let cards = [];
+                if (data.flashcards) {
+                    cards = data.flashcards;
+                } else if (Array.isArray(data)) {
+                    cards = data;
+                } else if (typeof data === 'object') {
+                    // Try to find the first array in the object
+                    const firstArray = Object.values(data).find(v => Array.isArray(v));
+                    if (firstArray) cards = firstArray;
+                }
+
+                if (cards && cards.length > 0) {
+                    cards.forEach((card, index) => {
+                        const cardDiv = document.createElement('div');
+                        cardDiv.className = 'flashcard';
+                        cardDiv.onclick = () => cardDiv.classList.toggle('flipped');
+                        cardDiv.innerHTML = `
+                            <div class="flashcard-inner">
+                                <div class="flashcard-front">
+                                    ${card.term || card.word || 'Term'}
+                                </div>
+                                <div class="flashcard-back">
+                                    ${card.definition || card.desc || card.meaning || 'No definition found'}
+                                </div>
+                            </div>
+                        `;
+                        container.appendChild(cardDiv);
+                    });
+                } else {
+                    container.innerHTML = `
+                        <div class="col-12 text-center p-5">
+                            <p class="text-muted">No flashcards were generated for the selected documents.</p>
+                            <button class="btn btn-sm btn-outline-primary" onclick="generateFlashcards()">Retry Generation</button>
+                        </div>`;
+                }
+            } catch (err) {
+                container.innerHTML = `<p class="text-danger">Error: ${err.message}</p>`;
+            } finally {
+                btnText.innerText = 'Generate Flashcards';
+                spinner.classList.add('d-none');
+                document.querySelector('.btn-generate').disabled = false;
+            }
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>

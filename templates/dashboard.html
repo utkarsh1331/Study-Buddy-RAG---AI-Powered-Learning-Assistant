@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Study Buddy RAG - Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/styles.css">
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background: var(--bg-primary);
+            min-height: 100vh;
+            margin: 0;
+            color: var(--text-primary);
+        }
+
+        .navbar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+            box-shadow: 0 4px 20px var(--shadow);
+            padding: 1rem 0;
+        }
+
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: white !important;
+        }
+
+        /* Wizard Logic */
+        .step-container {
+            display: none;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        .step-container.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Glass Cards */
+        .glass-card {
+            background: var(--bg-card);
+            border-radius: 24px;
+            padding: 2.5rem;
+            box-shadow: 0 20px 60px var(--shadow-lg);
+            border: 1px solid var(--border-color);
+            margin-bottom: 2rem;
+        }
+
+        .file-item {
+            padding: 1rem;
+            border: 2px solid var(--border-color);
+            border-radius: 16px;
+            margin-bottom: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--bg-secondary);
+        }
+
+        .file-item:hover {
+            transform: scale(1.01);
+            border-color: #667eea;
+        }
+
+        .file-item.active {
+            border-color: #667eea;
+            background-color: rgba(102, 126, 234, 0.1);
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+        }
+
+        .btn-primary-gradient {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 12px;
+            padding: 0.875rem 2rem;
+            font-weight: 600;
+            color: white;
+            transition: all 0.3s;
+        }
+
+        .btn-primary-gradient:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        /* Feature Boxes */
+        .feature-box {
+            background: var(--bg-card);
+            border-radius: 24px;
+            padding: 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 2px solid transparent;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+        }
+
+        .feature-box:hover {
+            transform: translateY(-12px);
+            box-shadow: 0 30px 60px var(--shadow-lg);
+            border-color: #667eea;
+        }
+
+        .feature-icon {
+            font-size: 3.5rem;
+            filter: drop-shadow(0 4px 8px var(--shadow));
+        }
+
+        .feature-box h5 {
+            font-weight: 700;
+            margin: 0;
+            color: var(--text-primary);
+        }
+
+        .feature-box p {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin: 0;
+        }
+
+        /* Progress Bar */
+        .progress {
+            height: 10px;
+            border-radius: 10px;
+            background: var(--bg-secondary);
+            margin: 1.5rem 0;
+        }
+
+        .progress-bar {
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .back-btn {
+            cursor: pointer;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 2rem;
+            font-weight: 500;
+            transition: color 0.2s;
+        }
+
+        .back-btn:hover {
+            color: #667eea;
+        }
+
+        .active-file-badge {
+            background: rgba(102, 126, 234, 0.1);
+            color: #667eea;
+            padding: 0.5rem 1rem;
+            border-radius: 100px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .text-truncate {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar navbar-dark">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <span>📚</span>
+                Study Buddy RAG
+            </a>
+            <div class="d-flex gap-2 align-items-center">
+                <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Dark Mode"
+                    style="background:transparent; border:none; color:white;">
+                    <span id="themeIcon">🌙</span>
+                </button>
+                <button class="btn btn-outline-light btn-sm" onclick="logout()">
+                    Logout
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container py-5">
+
+        <!-- STEP 1: Upload & File Selection -->
+        <div id="step1" class="step-container active">
+            <div class="row justify-content-center">
+                <div class="col-lg-8">
+                    <div class="glass-card text-center">
+                        <div style="font-size: 3.5rem; margin-bottom: 1.5rem;">📂</div>
+                        <h2 class="fw-bold mb-3">Welcome Back!</h2>
+                        <p class="text-secondary mb-4">Upload your study materials or select an existing file to
+                            continue.</p>
+
+                        <div class="mb-4">
+                            <input type="file" id="fileInput" class="form-control d-none" multiple
+                                onchange="uploadFiles()">
+                            <button class="btn btn-primary-gradient w-100 py-3"
+                                onclick="document.getElementById('fileInput').click()" id="uploadBtn">
+                                <span id="uploadBtnText">Upload New Files</span>
+                                <div id="uploadSpinner" class="spinner-border spinner-border-sm text-light d-none ms-2"
+                                    role="status"></div>
+                            </button>
+                        </div>
+
+                        <div id="progressContainer" style="display: none;">
+                            <div class="progress">
+                                <div id="progressBar" class="progress-bar" role="progressbar" style="width: 0%"></div>
+                            </div>
+                            <p id="progressText" class="small text-secondary">Processing...</p>
+                        </div>
+
+                        <hr class="my-4">
+
+                        <h5 class="text-start fw-bold mb-3">Your Documents</h5>
+                        <div id="fileListContainer" class="text-start">
+                            <div class="text-center py-4 text-muted">No files uploaded yet.</div>
+                        </div>
+
+                        <button id="proceedBtn" class="btn btn-primary-gradient w-100 mt-4 d-none"
+                            onclick="goToStep2()">
+                            Continue to Study Options →
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- STEP 2: Features Grid -->
+        <div id="step2" class="step-container">
+            <div class="back-btn" onclick="goToStep1()">
+                <span>←</span> Change Document
+            </div>
+
+            <div class="text-center mb-5">
+                <div class="active-file-badge mb-3">
+                    📖 Active: <span id="activeFilenameDisplay">None</span>
+                </div>
+                <h1 class="fw-bold mb-2">What would you like to do?</h1>
+                <p class="text-secondary">Select a feature to start learning from your document.</p>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <div class="feature-box" onclick="navigateToFeature('/feature/qa')">
+                        <div class="feature-icon">💬</div>
+                        <h5>Cross Question</h5>
+                        <p>Chat and ask questions about your PDF</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="feature-box" onclick="navigateToFeature('/feature/summary')">
+                        <div class="feature-icon">📄</div>
+                        <h5>Short Summary</h5>
+                        <p>Get a concise or detailed summary</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="feature-box" onclick="navigateToFeature('/feature/exam')">
+                        <div class="feature-icon">📝</div>
+                        <h5>Exam Paper</h5>
+                        <p>Generate practice questions and tests</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="feature-box" onclick="navigateToFeature('/feature/flashcards')">
+                        <div class="feature-icon">🗂️</div>
+                        <h5>Study Flashcards</h5>
+                        <p>Review key terms and definitions</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script>
+        // --- State ---
+        let selectedFiles = JSON.parse(localStorage.getItem('selectedFiles') || '[]');
+        let uploadedFiles = JSON.parse(localStorage.getItem('uploadedFiles') || '[]');
+
+        // --- Auth ---
+        function getCookie(name) {
+            const value = `; ${document.cookie}`;
+            const parts = value.split(`; ${name}=`);
+            if (parts.length === 2) return parts.pop().split(';').shift();
+        }
+        const token = getCookie('access_token');
+        if (!token) window.location.href = '/';
+
+        // --- Theme ---
+        function initTheme() {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+            const icon = document.getElementById('themeIcon');
+            if (icon) icon.textContent = savedTheme === 'light' ? '🌙' : '☀️';
+        }
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            const icon = document.getElementById('themeIcon');
+            if (icon) icon.textContent = newTheme === 'light' ? '🌙' : '☀️';
+        }
+        initTheme();
+
+        // --- Navigation ---
+        function goToStep1() {
+            document.getElementById('step2').classList.remove('active');
+            document.getElementById('step1').classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        function goToStep2() {
+            if (selectedFiles.length === 0) {
+                alert('Please select at least one file.');
+                return;
+            }
+            document.getElementById('step1').classList.remove('active');
+            document.getElementById('step2').classList.add('active');
+            updateActiveFileUI();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // --- Init ---
+        window.onload = function () {
+            if (uploadedFiles.length > 0) {
+                renderFileList();
+                document.getElementById('proceedBtn').classList.remove('d-none');
+            }
+            if (selectedFiles.length > 0) {
+                updateActiveFileUI();
+            }
+        };
+
+        // --- File Handling ---
+        async function uploadFiles() {
+            const fileInput = document.getElementById('fileInput');
+            const files = fileInput.files;
+            if (files.length === 0) return;
+
+            const btnText = document.getElementById('uploadBtnText');
+            const spinner = document.getElementById('uploadSpinner');
+            const uploadBtn = document.getElementById('uploadBtn');
+
+            btnText.innerText = 'Uploading...';
+            spinner.classList.remove('d-none');
+            uploadBtn.disabled = true;
+
+            const formData = new FormData();
+            for (let i = 0; i < files.length; i++) {
+                formData.append('files', files[i]);
+            }
+
+            const progCont = document.getElementById('progressContainer');
+            const progBar = document.getElementById('progressBar');
+            const progTxt = document.getElementById('progressText');
+            progCont.style.display = 'block';
+            progBar.style.width = '30%';
+            progTxt.innerText = 'Analyzing content...';
+
+            try {
+                const res = await fetch('/upload', {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}` },
+                    body: formData
+                });
+
+                const data = await res.json();
+
+                if (res.ok) {
+                    progBar.style.width = '100%';
+                    progTxt.innerText = 'Success!';
+
+                    if (data.files && Array.isArray(data.files)) {
+                        data.files.forEach(f => {
+                            if (!uploadedFiles.find(existing => existing.filename === f.filename)) {
+                                uploadedFiles.unshift({
+                                    filename: f.filename,
+                                    original_name: f.filename
+                                });
+                            }
+                        });
+                    }
+                    localStorage.setItem('uploadedFiles', JSON.stringify(uploadedFiles));
+
+                    renderFileList();
+                    document.getElementById('proceedBtn').classList.remove('d-none');
+                    confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
+
+                    setTimeout(() => {
+                        progCont.style.display = 'none';
+                        // Keep on step 1 to allow selection
+                    }, 1500);
+
+                } else {
+                    throw new Error(data.detail || 'Upload failed');
+                }
+            } catch (err) {
+                alert('Upload failed: ' + err.message);
+                progCont.style.display = 'none';
+            } finally {
+                btnText.innerText = 'Upload New Files';
+                spinner.classList.add('d-none');
+                uploadBtn.disabled = false;
+            }
+        }
+
+        function renderFileList() {
+            const container = document.getElementById('fileListContainer');
+            container.innerHTML = '';
+
+            if (uploadedFiles.length === 0) {
+                container.innerHTML = '<div class="text-center py-4 text-muted">No files uploaded.</div>';
+                return;
+            }
+
+            uploadedFiles.forEach(file => {
+                const isSelected = selectedFiles.includes(file.filename);
+                const div = document.createElement('div');
+                div.className = `file-item ${isSelected ? 'active' : ''}`;
+                div.onclick = () => toggleFileSelection(file.filename);
+                div.innerHTML = `
+                    <div class="d-flex align-items-center gap-3" style="flex:1; min-width:0;">
+                         <input type="checkbox" class="form-check-input" ${isSelected ? 'checked' : ''} style="pointer-events:none;">
+                        <span style="font-size:1.5rem">📄</span>
+                        <div class="text-truncate" style="flex:1">
+                            <div class="fw-bold text-truncate">${file.original_name}</div>
+                            <div class="small text-muted text-truncate" style="font-size:0.7rem">${file.filename}</div>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <button class="btn btn-sm btn-outline-danger border-0 p-1" onclick="deleteFile(event, '${file.filename}')" title="Delete file">
+                            🗑️
+                        </button>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function toggleFileSelection(filename) {
+            const index = selectedFiles.indexOf(filename);
+            if (index > -1) {
+                selectedFiles.splice(index, 1);
+            } else {
+                selectedFiles.push(filename);
+            }
+            localStorage.setItem('selectedFiles', JSON.stringify(selectedFiles));
+            renderFileList();
+            updateActiveFileUI();
+        }
+
+        async function deleteFile(event, filename) {
+            event.stopPropagation();
+            if (!confirm(`Are you sure you want to delete ${filename}?`)) return;
+
+            try {
+                const res = await fetch(`/api/delete_file/${encodeURIComponent(filename)}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    uploadedFiles = uploadedFiles.filter(f => f.filename !== filename);
+                    localStorage.setItem('uploadedFiles', JSON.stringify(uploadedFiles));
+
+                    selectedFiles = selectedFiles.filter(f => f !== filename);
+                    localStorage.setItem('selectedFiles', JSON.stringify(selectedFiles));
+
+                    updateActiveFileUI();
+                    renderFileList();
+                    if (uploadedFiles.length === 0) {
+                        document.getElementById('proceedBtn').classList.add('d-none');
+                    }
+                } else {
+                    alert('Delete failed: ' + data.detail);
+                }
+            } catch (err) {
+                alert('Delete failed: ' + err.message);
+            }
+        }
+
+        function updateActiveFileUI() {
+            const display = document.getElementById('activeFilenameDisplay');
+            if (display) {
+                if (selectedFiles.length === 0) {
+                    display.innerText = 'None';
+                } else if (selectedFiles.length === 1) {
+                    display.innerText = selectedFiles[0];
+                } else {
+                    display.innerText = `${selectedFiles.length} files selected`;
+                }
+            }
+        }
+
+        function navigateToFeature(path) {
+            if (selectedFiles.length === 0) {
+                alert('Please select at least one document.');
+                return;
+            }
+            // Pass comma-separated filenames
+            const filenamesParam = selectedFiles.join(',');
+            window.location.href = `${path}?filenames=${encodeURIComponent(filenamesParam)}`;
+        }
+
+        function logout() {
+            document.cookie = "access_token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+            localStorage.removeItem('selectedFiles');
+            localStorage.removeItem('uploadedFiles');
+            window.location.href = '/';
+        }
+    </script>
+</body>
+
+</html>
